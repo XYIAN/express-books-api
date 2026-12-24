@@ -75,9 +75,9 @@ describe('openapi.yaml', () => {
   });
 
   it('is served by the API it describes', async () => {
-    const response = await createTestClient().get('/openapi.yaml');
+    const response = await createTestClient().get('/openapi.yaml').buffer();
     expect(response.status).toBe(200);
-    expect(response.text ? response.text : String(response.body)).toBe(source);
+    expect(response.text).toBe(source);
   });
 
   it('describes exactly the answers tested below', () => {

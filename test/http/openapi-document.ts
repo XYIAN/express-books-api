@@ -55,8 +55,8 @@ export class OpenApiDocument {
     const [method = '', path = ''] = operation.split(' ');
     const response = this.#document.paths[path]?.[method.toLowerCase()]?.responses[status];
     if (!response) throw new Error(`The document does not describe ${operation} ${status}.`);
-    const sharedName = response.$ref?.replace('#/components/responses/', '');
-    return (sharedName && this.#document.components.responses[sharedName]) || response;
+    const sharedName = response.$ref?.replace('#/components/responses/', '') ?? '';
+    return this.#document.components.responses[sharedName] ?? response;
   }
 }
 

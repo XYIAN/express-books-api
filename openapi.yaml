@@ -2,5 +2,208 @@ openapi: 3.1.1
 info:
   title: Books API
   version: 1.0.0
-paths: {}
-components: {}
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    Stores books and lets clients list, read, add, replace and delete them.
+
+    Every error uses the RFC 9457 problem format. Any operation can also answer 500 with the same
+    body when something unexpected fails.
+servers:
+  - url: http://localhost:3000
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      summary: List books, in the order they were added
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: author
+          in: query
+          description: Part of the author's name, in any letter case.
+          schema: { type: string, minLength: 1, maxLength: 300 }
+        - name: publishedFrom
+          in: query
+          description: Earliest year of publication, included in the result.
+          schema: { $ref: '#/components/schemas/Year' }
+        - name: publishedTo
+          in: query
+          description: Latest year of publication, included in the result.
+          schema: { $ref: '#/components/schemas/Year' }
+      responses:
+        '200':
+          description: One page of matching books.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookPage' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+    post:
+      operationId: createBook
+      summary: Add a book
+      requestBody: { $ref: '#/components/requestBodies/BookDetails' }
+      responses:
+        '201':
+          description: The book was added.
+          headers:
+            Location:
+              description: Path of the new book.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '409': { $ref: '#/components/responses/DuplicateIsbn' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+  /books/{id}:
+    get:
+      operationId: getBook
+      summary: Read one book
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: The book.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+    put:
+      operationId: replaceBook
+      summary: Replace every field of a book
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      requestBody: { $ref: '#/components/requestBodies/BookDetails' }
+      responses:
+        '200':
+          description: The book after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+        '409': { $ref: '#/components/responses/DuplicateIsbn' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+    delete:
+      operationId: deleteBook
+      summary: Delete a book
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '204':
+          description: The book was deleted.
+        '404': { $ref: '#/components/responses/BookNotFound' }
+components:
+  parameters:
+    BookId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  requestBodies:
+    BookDetails:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/BookDetails' }
+  responses:
+    InvalidRequest:
+      description: The request is not valid. `errors` names each bad field.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
+    BookNotFound:
+      description: There is no book with this id.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    DuplicateIsbn:
+      description: Another book already has this ISBN.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    BodyTooLarge:
+      description: The request body is larger than 100 kB.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Year:
+      type: integer
+      minimum: 1
+      maximum: 9999
+    BookDetails:
+      type: object
+      additionalProperties: false
+      required: [title, author, isbn, publishedYear]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        author: { type: string, minLength: 1, maxLength: 300 }
+        isbn:
+          type: string
+          description: An ISBN-13. Hyphens and spaces are accepted.
+        publishedYear: { $ref: '#/components/schemas/Year' }
+      example:
+        title: Refactoring
+        author: Martin Fowler
+        isbn: 978-0-13-475759-9
+        publishedYear: 2018
+    Book:
+      type: object
+      additionalProperties: false
+      required: [id, title, author, isbn, publishedYear]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        author: { type: string }
+        isbn: { type: string, pattern: '^97[89]\d{10}$' }
+        publishedYear: { $ref: '#/components/schemas/Year' }
+    BookPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Book' }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total:
+          type: integer
+          minimum: 0
+          description: Number of matching books on all pages.
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail]
+      properties:
+        type: { const: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ValidationProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, errors]
+      properties:
+        type: { const: about:blank }
+        title: { type: string }
+        status: { const: 400 }
+        detail: { type: string }
+        errors:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, message]
+            properties:
+              path:
+                type: string
+                description: The field, or an empty string for the request as a whole.
+              message: { type: string }

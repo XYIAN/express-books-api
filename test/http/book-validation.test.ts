@@ -51,8 +51,8 @@ describe('book validation', () => {
     expect(problem.errors[0]?.message).toContain('id');
   });
 
-  it('refuses a request without a body', async () => {
-    expect((await createTestClient().post('/books')).status).toBe(400);
+  it('refuses an empty body', async () => {
+    expect((await createTestClient().post('/books').type('json')).status).toBe(400);
   });
 
   it('trims spaces around text', async () => {

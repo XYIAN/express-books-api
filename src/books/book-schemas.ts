@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { normaliseIsbn13 } from './isbn.ts';
 
-const nameSchema = z.string().trim().min(1).max(300);
+const nameSchema = z
+  .string()
+  .refine((value) => value.isWellFormed(), 'Must not contain broken characters.')
+  .normalize('NFC')
+  .trim()
+  .min(1)
+  .max(300);
 
 const yearSchema = z.int().min(1).max(9999);
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { allowOnly, requireJsonBody } from '../http/request-guards.ts';
 import { bookDetailsSchema, listBooksQuerySchema } from './book-schemas.ts';
 import type { BookService } from './book-service.ts';
 
@@ -12,7 +13,7 @@ export function createBookRoutes(service: BookService): Router {
     response.json({ items: books, page, pageSize, total });
   });
 
-  routes.post('/', async (request, response) => {
+  routes.post('/', requireJsonBody, async (request, response) => {
     const book = await service.create(bookDetailsSchema.parse(request.body));
     response.status(201).location(`${request.baseUrl}/${book.id}`).json(book);
   });
@@ -21,7 +22,7 @@ export function createBookRoutes(service: BookService): Router {
     response.json(await service.get(request.params.id));
   });
 
-  routes.put('/:id', async (request, response) => {
+  routes.put<{ id: string }>('/:id', requireJsonBody, async (request, response) => {
     const details = bookDetailsSchema.parse(request.body);
     response.json(await service.replace(request.params.id, details));
   });
@@ -30,6 +31,9 @@ export function createBookRoutes(service: BookService): Router {
     await service.remove(request.params.id);
     response.status(204).end();
   });
+
+  routes.all('/', allowOnly('GET, HEAD, POST, OPTIONS'));
+  routes.all('/:id', allowOnly('GET, HEAD, PUT, DELETE, OPTIONS'));
 
   return routes;
 }

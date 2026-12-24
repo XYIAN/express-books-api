@@ -32,4 +32,14 @@ export class BookService {
     await this.#repository.add(book);
     return book;
   }
+
+  async replace(id: string, details: BookDetails): Promise<Book> {
+    const book = { id, ...details };
+    if (!(await this.#repository.replace(book))) throw new BookNotFoundError(id);
+    return book;
+  }
+
+  async remove(id: string): Promise<void> {
+    if (!(await this.#repository.remove(id))) throw new BookNotFoundError(id);
+  }
 }

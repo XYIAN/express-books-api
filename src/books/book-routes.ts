@@ -21,5 +21,15 @@ export function createBookRoutes(service: BookService): Router {
     response.json(await service.get(request.params.id));
   });
 
+  routes.put('/:id', async (request, response) => {
+    const details = bookDetailsSchema.parse(request.body);
+    response.json(await service.replace(request.params.id, details));
+  });
+
+  routes.delete('/:id', async (request, response) => {
+    await service.remove(request.params.id);
+    response.status(204).end();
+  });
+
   return routes;
 }

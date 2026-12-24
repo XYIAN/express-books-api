@@ -9,6 +9,7 @@ import type { Config } from './config.ts';
 
 export interface RunningServer {
   url: string;
+  /** Lets open requests finish. Calling it again waits for the same stop. */
   stop(): Promise<void>;
 }
 
@@ -20,12 +21,15 @@ export async function startServer({ port, databasePath }: Config): Promise<Runni
   server.listen(port);
   await once(server, 'listening');
 
+  async function close(): Promise<void> {
+    server.close();
+    await once(server, 'close');
+    database?.close();
+  }
+
+  let closing: Promise<void> | undefined;
   return {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
-    async stop() {
-      server.close();
-      await once(server, 'close');
-      database?.close();
-    },
+    stop: () => (closing ??= close()),
   };
 }

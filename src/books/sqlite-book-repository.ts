@@ -31,7 +31,7 @@ export class SqliteBookRepository implements BookRepository {
   readonly #database: DatabaseSync;
 
   constructor(path: string) {
-    this.#database = new DatabaseSync(path);
+    this.#database = openDatabase(path);
     this.#database.exec(SCHEMA);
   }
 
@@ -91,6 +91,14 @@ export class SqliteBookRepository implements BookRepository {
       if (isDuplicateIsbn(error)) throw new DuplicateIsbnError(book.isbn);
       throw error;
     }
+  }
+}
+
+function openDatabase(path: string): DatabaseSync {
+  try {
+    return new DatabaseSync(path);
+  } catch (cause) {
+    throw new Error(`Cannot open the database file ${path}.`, { cause });
   }
 }
 

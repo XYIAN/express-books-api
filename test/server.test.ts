@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import supertest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SqliteBookRepository } from '../src/books/sqlite-book-repository.ts';
 import { type RunningServer, startServer } from '../src/server.ts';
 import { validBook } from './http/test-client.ts';
 
@@ -50,6 +51,14 @@ describe('startServer', () => {
     const server = await start();
     await running.pop()?.stop();
     await expect(fetch(server.url)).rejects.toThrow();
+  });
+
+  it('closes the database file on stop', async () => {
+    const close = vi.spyOn(SqliteBookRepository.prototype, 'close');
+    await start(join(directory, 'books.sqlite'));
+    expect(close).not.toHaveBeenCalled();
+    await running.pop()?.stop();
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it('fails when the port is taken', async () => {

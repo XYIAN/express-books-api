@@ -11,6 +11,10 @@ describe('normaliseIsbn13', () => {
     expect(normaliseIsbn13('978 0 306 40615 7')).toBe('9780306406157');
   });
 
+  it('accepts the newer 979 prefix', () => {
+    expect(normaliseIsbn13('9791032305690')).toBe('9791032305690');
+  });
+
   it('accepts a check digit of zero', () => {
     expect(normaliseIsbn13('9780131101630')).toBe('9780131101630');
   });

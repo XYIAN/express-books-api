@@ -39,6 +39,11 @@ describe('GET /books', () => {
     expect(byYear.body).toMatchObject({ items: [{ title: validBook.title }], total: 1 });
   });
 
+  it('accepts a range of a single year', async () => {
+    const response = await client.get('/books').query({ publishedFrom: 2018, publishedTo: 2018 });
+    expect(response.body).toMatchObject({ items: [{ title: anotherBook.title }], total: 1 });
+  });
+
   it.each([
     ['page', 'page=0'],
     ['page', 'page=two'],

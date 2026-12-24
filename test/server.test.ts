@@ -61,6 +61,11 @@ describe('startServer', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it('can be stopped twice, as when two signals arrive', async () => {
+    const server = await start(join(directory, 'books.sqlite'));
+    await expect(Promise.all([server.stop(), server.stop()])).resolves.toBeDefined();
+  });
+
   it('fails when the port is taken', async () => {
     const { url } = await start();
     await expect(start(undefined, Number(new URL(url).port))).rejects.toThrow('EADDRINUSE');

@@ -20,14 +20,14 @@ flowchart LR
     routes -. "any error" .-> errors
 ```
 
-| File            | Job                                                                  |
-| --------------- | -------------------------------------------------------------------- |
-| `src/main.ts`   | Reads the settings, starts the server, stops it on SIGINT or SIGTERM |
-| `src/config.ts` | Turns environment variables into checked settings                    |
-| `src/server.ts` | The only place that chooses a store and connects the parts           |
-| `src/app.ts`    | Builds the Express app from what it is given                         |
-| `src/books/`    | Everything about books: rules, service, stores, routes               |
-| `src/http/`     | The error format and the mapping from errors to statuses             |
+| File            | Job                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `src/main.ts`   | Reads the settings, starts the server, stops it on SIGINT or SIGTERM                       |
+| `src/config.ts` | Turns environment variables into checked settings                                          |
+| `src/server.ts` | The only place that chooses a store and connects the parts                                 |
+| `src/app.ts`    | Builds the Express app from what it is given                                               |
+| `src/books/`    | Everything about books: rules, service, stores, routes                                     |
+| `src/http/`     | The error format, the mapping from errors to statuses, and checks on method and media type |
 
 ## Errors
 

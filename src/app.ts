@@ -1,8 +1,7 @@
-import { STATUS_CODES } from 'node:http';
-import express, { type ErrorRequestHandler, type Express } from 'express';
-import { DuplicateIsbnError } from './books/book-repository.ts';
+import express, { type Express } from 'express';
 import { createBookRoutes } from './books/book-routes.ts';
-import { BookNotFoundError, type BookService } from './books/book-service.ts';
+import type { BookService } from './books/book-service.ts';
+import { handleError } from './http/error-handler.ts';
 
 export function createApp(bookService: BookService): Express {
   const app = express();
@@ -11,21 +10,3 @@ export function createApp(bookService: BookService): Express {
   app.use(handleError);
   return app;
 }
-
-const handleError: ErrorRequestHandler = (error, _request, response, next) => {
-  const status =
-    error instanceof BookNotFoundError ? 404 : error instanceof DuplicateIsbnError ? 409 : 500;
-  if (status === 500) {
-    next(error);
-    return;
-  }
-  response
-    .status(status)
-    .type('application/problem+json')
-    .json({
-      type: 'about:blank',
-      title: STATUS_CODES[status],
-      status,
-      detail: (error as Error).message,
-    });
-};

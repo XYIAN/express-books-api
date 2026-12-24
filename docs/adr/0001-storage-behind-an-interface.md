@@ -10,7 +10,8 @@ that behaves differently in SQLite than in memory would make fast tests misleadi
 
 ## Decision
 
-- `BookRepository` is a small interface. The service and the routes depend on it and nothing else.
+- `BookRepository` is a small interface. The service depends on it, and the routes depend on the
+  service.
 - There are two implementations: `InMemoryBookRepository` and `SqliteBookRepository`.
 - Both run the same test suite, `test/books/book-repository-contract.ts`. A store is correct when it
   passes that suite.

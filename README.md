@@ -7,7 +7,7 @@ delete books.
 
 It is an example project, not a product. The feature list is short on purpose, so that the parts
 around the features are easy to see: tests written first, input checks, one error format, an API
-description that cannot drift from the code, and storage you can swap.
+description checked by tests, and storage you can swap.
 
 ## Run it
 
@@ -46,7 +46,7 @@ For a compiled build: `npm run build`, then `npm start`.
 | `DELETE /books/{id}` | Deletes a book                                                                               |
 | `GET /openapi.yaml`  | Returns the full description of the API                                                      |
 
-Errors always have the same shape ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
+Errors from the app always have the same shape ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
 
 ```json
 {
@@ -70,7 +70,7 @@ There are three kinds of test:
 
 - **Store contract.** One suite runs against both the in-memory and the SQLite store.
 - **HTTP.** Requests go through the real Express app. Every answer listed in `openapi.yaml` is
-  triggered and compared with its schema.
+  triggered and compared with its schema, and its request limits are tried from both sides.
 - **Process.** The server is started, stopped and restarted, once as a real child process.
 
 ## Why it is built this way

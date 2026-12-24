@@ -40,8 +40,10 @@ status each one becomes. Express 5 passes rejected promises to the error handler
 | ------ | -------------------------------------------------------------------- | ----------------------------------------------------------- |
 | 400    | The body, query or path is not valid                                 | `errors`, one entry per bad field, when a field is at fault |
 | 404    | No such book or path                                                 |                                                             |
+| 405    | The path exists but not for this method. `Allow` lists the methods   |                                                             |
 | 409    | Another book has the ISBN                                            |                                                             |
 | 413    | The body is over 100 kB                                              |                                                             |
+| 415    | The body is not sent as UTF-8 JSON                                   |                                                             |
 | 500    | Anything unexpected. The error is logged and its message is not sent |                                                             |
 
 All of them use the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem format.

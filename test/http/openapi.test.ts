@@ -135,8 +135,8 @@ describe('openapi.yaml', () => {
     it('gives the defaults the API uses', async () => {
       const response = await createTestClient().get('/books');
       expect(response.body).toMatchObject({
-        page: queryParameters['page']?.default,
-        pageSize: queryParameters['pageSize']?.default,
+        page: queryParameters.page?.default,
+        pageSize: queryParameters.pageSize?.default,
       });
     });
 

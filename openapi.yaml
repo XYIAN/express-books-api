@@ -8,8 +8,9 @@ info:
   description: |
     Stores books and lets clients list, read, add, replace and delete them.
 
-    Every error uses the RFC 9457 problem format. Any operation can also answer 500 with the same
-    body when something unexpected fails.
+    Every error uses the RFC 9457 problem format. Two answers are not repeated on each operation: 500
+    when something unexpected fails, and 405 with an `Allow` header for a method that a path does not
+    support.
 servers:
   - url: http://localhost:3000
 paths:
@@ -60,6 +61,7 @@ paths:
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '409': { $ref: '#/components/responses/DuplicateIsbn' }
         '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
   /books/{id}:
     get:
       operationId: getBook
@@ -72,6 +74,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Book' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
         '404': { $ref: '#/components/responses/BookNotFound' }
     put:
       operationId: replaceBook
@@ -89,6 +92,7 @@ paths:
         '404': { $ref: '#/components/responses/BookNotFound' }
         '409': { $ref: '#/components/responses/DuplicateIsbn' }
         '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/NotJson' }
     delete:
       operationId: deleteBook
       summary: Delete a book
@@ -97,6 +101,7 @@ paths:
       responses:
         '204':
           description: The book was deleted.
+        '400': { $ref: '#/components/responses/InvalidRequest' }
         '404': { $ref: '#/components/responses/BookNotFound' }
 components:
   parameters:
@@ -113,10 +118,10 @@ components:
           schema: { $ref: '#/components/schemas/BookDetails' }
   responses:
     InvalidRequest:
-      description: The request is not valid. `errors` names each bad field.
+      description: The path, query or body is not valid.
       content:
         application/problem+json:
-          schema: { $ref: '#/components/schemas/ValidationProblem' }
+          schema: { $ref: '#/components/schemas/Problem' }
     BookNotFound:
       description: There is no book with this id.
       content:
@@ -129,6 +134,11 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     BodyTooLarge:
       description: The request body is larger than 100 kB.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotJson:
+      description: The body is not sent as UTF-8 `application/json`.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -186,18 +196,10 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-    ValidationProblem:
-      type: object
-      additionalProperties: false
-      required: [type, title, status, detail, errors]
-      properties:
-        type: { const: about:blank }
-        title: { type: string }
-        status: { const: 400 }
-        detail: { type: string }
         errors:
           type: array
           minItems: 1
+          description: One entry per bad field. Left out when the problem is not about a field.
           items:
             type: object
             additionalProperties: false

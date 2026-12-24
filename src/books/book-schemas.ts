@@ -18,3 +18,18 @@ export const bookDetailsSchema = z.strictObject({
   isbn: isbnSchema,
   publishedYear: yearSchema,
 });
+
+const wholeNumberSchema = z.string().regex(/^\d+$/, 'Must be a whole number.').transform(Number);
+
+export const listBooksQuerySchema = z
+  .strictObject({
+    page: wholeNumberSchema.pipe(z.number().min(1).max(1_000_000)).default(1),
+    pageSize: wholeNumberSchema.pipe(z.number().min(1).max(100)).default(20),
+    author: nameSchema.optional(),
+    publishedFrom: wholeNumberSchema.pipe(yearSchema).optional(),
+    publishedTo: wholeNumberSchema.pipe(yearSchema).optional(),
+  })
+  .refine(({ publishedFrom = 1, publishedTo = 9999 }) => publishedFrom <= publishedTo, {
+    path: ['publishedTo'],
+    error: 'Must not be before publishedFrom.',
+  });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Book, BookDetails } from './book.ts';
-import type { BookRepository } from './book-repository.ts';
+import type { BookFilter, BookPage, BookRepository, PageWindow } from './book-repository.ts';
 
 export class BookNotFoundError extends Error {
   override readonly name = 'BookNotFoundError';
@@ -15,6 +15,10 @@ export class BookService {
 
   constructor(repository: BookRepository) {
     this.#repository = repository;
+  }
+
+  list(filter: BookFilter, window: PageWindow): Promise<BookPage> {
+    return this.#repository.list(filter, window);
   }
 
   async get(id: string): Promise<Book> {

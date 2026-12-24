@@ -3,6 +3,8 @@ import { Validator } from '@seriousme/openapi-schema-validator';
 import type { Response } from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { bookDetailsSchema, listBooksQuerySchema } from '../../src/books/book-schemas.ts';
+import { readLimits, valuesAroundLimits } from './openapi-limits.ts';
 import { OpenApiDocument } from './openapi-document.ts';
 import { anotherBook, createBook, createTestClient, validBook } from './test-client.ts';
 
@@ -29,6 +31,12 @@ const exchanges: Record<string, Exchange[]> = {
   '400': [
     { operation: 'GET /books', send: (client) => client.get('/books?page=0') },
     { operation: 'POST /books', send: (client) => client.post('/books').send({}) },
+    {
+      operation: 'POST /books',
+      send: (client) => client.post('/books').type('json').send('{"title":'),
+    },
+    { operation: 'GET /books/{id}', send: (client) => client.get('/books/%') },
+    { operation: 'DELETE /books/{id}', send: (client) => client.delete('/books/%') },
     { operation: 'PUT /books/{id}', send: (client, id) => client.put(`/books/${id}`).send({}) },
   ],
   '404': [
@@ -56,6 +64,16 @@ const exchanges: Record<string, Exchange[]> = {
       send: (client, id) => client.put(`/books/${id}`).send(oversizedBook),
     },
   ],
+  '415': [
+    {
+      operation: 'POST /books',
+      send: (client) => client.post('/books').type('text/plain').send('a book'),
+    },
+    {
+      operation: 'PUT /books/{id}',
+      send: (client, id) => client.put(`/books/${id}`).type('text/plain').send('a book'),
+    },
+  ],
 };
 
 const cases = Object.entries(exchanges).flatMap(([status, group]) =>
@@ -81,8 +99,8 @@ describe('openapi.yaml', () => {
   });
 
   it('describes exactly the answers tested below', () => {
-    const tested = cases.map(({ operation, status }) => `${operation} ${status}`);
-    expect(document.listResponses().sort()).toEqual(tested.sort());
+    const tested = new Set(cases.map(({ operation, status }) => `${operation} ${status}`));
+    expect(document.listResponses().sort()).toEqual([...tested].sort());
   });
 
   it.each(cases)(
@@ -103,5 +121,53 @@ describe('openapi.yaml', () => {
       .post('/books')
       .send(document.exampleOf('BookDetails'));
     expect(response.status).toBe(201);
+  });
+
+  describe('request limits', () => {
+    const { queryParameters, bookProperties, requiredBookProperties } = readLimits(source);
+
+    it('names every query parameter and book field the API knows, and no others', () => {
+      expect(Object.keys(queryParameters)).toEqual(Object.keys(listBooksQuerySchema.shape));
+      expect(Object.keys(bookProperties)).toEqual(Object.keys(bookDetailsSchema.shape));
+      expect(requiredBookProperties).toEqual(Object.keys(bookProperties));
+    });
+
+    it('gives the defaults the API uses', async () => {
+      const response = await createTestClient().get('/books');
+      expect(response.body).toMatchObject({
+        page: queryParameters['page']?.default,
+        pageSize: queryParameters['pageSize']?.default,
+      });
+    });
+
+    it.each(Object.entries(queryParameters))(
+      'are true for the query parameter %s',
+      async (name, schema) => {
+        const { accepted, refused } = valuesAroundLimits(schema);
+        const statusOf = async (value: unknown) =>
+          (
+            await createTestClient()
+              .get('/books')
+              .query({ [name]: value })
+          ).status;
+        expect(await Promise.all(accepted.map(statusOf))).toEqual([200, 200]);
+        expect(await Promise.all(refused.map(statusOf))).toEqual([400, 400]);
+      },
+    );
+
+    it.each(Object.entries(bookProperties).filter(([name]) => name !== 'isbn'))(
+      'are true for the book field %s',
+      async (name, schema) => {
+        const { accepted, refused } = valuesAroundLimits(schema);
+        const statusOf = async (value: unknown) =>
+          (
+            await createTestClient()
+              .post('/books')
+              .send({ ...validBook, [name]: value })
+          ).status;
+        expect(await Promise.all(accepted.map(statusOf))).toEqual([201, 201]);
+        expect(await Promise.all(refused.map(statusOf))).toEqual([400, 400]);
+      },
+    );
   });
 });

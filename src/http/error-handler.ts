@@ -11,11 +11,8 @@ export const handleUnknownPath: RequestHandler = ({ method, path }, response) =>
 };
 
 export function createErrorHandler(logError: LogError): ErrorRequestHandler {
-  return (error: unknown, _request, response, next) => {
-    if (response.headersSent) {
-      next(error);
-      return;
-    }
+  // Express recognises an error handler by its four parameters, so the unused one must stay.
+  return (error: unknown, _request, response, _next) => {
     const problem = toProblem(error);
     if (problem.status >= 500) logError(error);
     sendProblem(response, problem);
